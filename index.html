@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Documentation — Scene & Parser | Raytracer</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1f2937;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --accent2: #f78166;
+      --accent3: #56d364;
+      --accent4: #e3b341;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --code-bg: #0d1117;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.7;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13,17,23,.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: .75rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+    nav .logo {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--accent);
+      letter-spacing: .5px;
+    }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .9rem;
+      transition: color .2s;
+    }
+    nav a:hover { color: var(--text); }
+
+    /* ── LAYOUT ── */
+    .wrapper {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+    aside {
+      border-right: 1px solid var(--border);
+      padding: 2rem 1.25rem;
+      position: sticky;
+      top: 49px;
+      height: calc(100vh - 49px);
+      overflow-y: auto;
+    }
+    aside h3 {
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: .75rem;
+    }
+    aside ul { list-style: none; }
+    aside ul li a {
+      display: block;
+      padding: .35rem .75rem;
+      border-radius: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .875rem;
+      transition: all .15s;
+    }
+    aside ul li a:hover, aside ul li a.active {
+      color: var(--text);
+      background: var(--surface2);
+    }
+    aside ul li { margin-bottom: .15rem; }
+
+    main {
+      padding: 3rem 4rem;
+      max-width: 900px;
+    }
+
+    /* ── TYPOGRAPHY ── */
+    h1 { font-size: 2.25rem; font-weight: 700; margin-bottom: .5rem; }
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-top: 3.5rem;
+      margin-bottom: 1rem;
+      padding-bottom: .5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h3 { font-size: 1.1rem; font-weight: 600; margin-top: 2rem; margin-bottom: .75rem; color: var(--accent4); }
+    p { margin-bottom: 1rem; color: #c9d1d9; }
+
+    .subtitle { color: var(--muted); margin-bottom: 2.5rem; font-size: 1.05rem; }
+
+    /* ── BADGES ── */
+    .badge {
+      display: inline-block;
+      padding: .15rem .55rem;
+      border-radius: 20px;
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .4px;
+      margin-right: .35rem;
+    }
+    .badge-hpp  { background: #1f3a5f; color: var(--accent); }
+    .badge-cpp  { background: #2d1b69; color: #c084fc; }
+    .badge-cfg  { background: #1a3a2a; color: var(--accent3); }
+
+    /* ── FILE HEADER ── */
+    .file-header {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      padding: .6rem 1rem;
+      border-radius: 8px 8px 0 0;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: .85rem;
+      color: var(--muted);
+    }
+    .file-header span { color: var(--text); }
+
+    /* ── CODE BLOCKS ── */
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      padding: 1.25rem 1.5rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: .83rem;
+      line-height: 1.65;
+      margin-bottom: 2rem;
+    }
+    pre.standalone { border-radius: 8px; }
+
+    /* Syntax highlighting */
+    .kw  { color: #ff7b72; }           /* keywords */
+    .ty  { color: #79c0ff; }           /* types */
+    .fn  { color: #d2a8ff; }           /* functions */
+    .str { color: #a5d6ff; }           /* strings */
+    .num { color: #f2cc60; }           /* numbers */
+    .cm  { color: #8b949e; font-style: italic; } /* comments */
+    .pp  { color: #ffa657; }           /* preprocessor */
+
+    /* ── CARDS ── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.1rem 1.25rem;
+    }
+    .card .card-title { font-weight: 600; margin-bottom: .35rem; font-size: .95rem; }
+    .card p { font-size: .85rem; color: var(--muted); margin-bottom: 0; }
+
+    /* ── FLOW DIAGRAM ── */
+    .flow {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+    .flow-row {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      flex-wrap: wrap;
+      margin-bottom: .75rem;
+    }
+    .flow-row:last-child { margin-bottom: 0; }
+    .node {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: .4rem .9rem;
+      font-family: monospace;
+      font-size: .85rem;
+      white-space: nowrap;
+    }
+    .node.hl-blue  { border-color: var(--accent);  color: var(--accent); }
+    .node.hl-green { border-color: var(--accent3); color: var(--accent3); }
+    .node.hl-red   { border-color: var(--accent2); color: var(--accent2); }
+    .node.hl-gold  { border-color: var(--accent4); color: var(--accent4); }
+    .arrow { color: var(--muted); font-size: 1.1rem; }
+
+    /* ── CALLOUT ── */
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: #111d2e;
+      padding: .9rem 1.25rem;
+      border-radius: 0 6px 6px 0;
+      margin: 1.25rem 0;
+      font-size: .92rem;
+    }
+    .callout.warn { border-color: var(--accent4); background: #1e1a0e; }
+    .callout.ok   { border-color: var(--accent3); background: #0e1e12; }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; font-size: .875rem; }
+    th, td { padding: .6rem 1rem; border: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface); color: var(--muted); font-weight: 600; }
+    td code { font-family: monospace; color: var(--accent4); font-size: .85rem; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 800px) {
+      .wrapper { grid-template-columns: 1fr; }
+      aside { display: none; }
+      main { padding: 2rem 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="logo">Raytracer Docs</span>
+  <a href="#scene">Scene</a>
+  <a href="#parser">Parser</a>
+  <a href="#interactions">Interactions</a>
+  <a href="#flux">Flux d'exécution</a>
+  <a href="#lexique">Lexique</a>
+</nav>
+
+<div class="wrapper">
+  <aside>
+    <h3>Scene/</h3>
+    <ul>
+      <li><a href="#scene">Vue d'ensemble</a></li>
+      <li><a href="#lumiere-struct">struct Lumiere</a></li>
+      <li><a href="#scene-class">class Scene</a></li>
+      <li><a href="#scene-cpp">Implémentation</a></li>
+    </ul>
+    <br/>
+    <h3>Parser/</h3>
+    <ul>
+      <li><a href="#parser">Vue d'ensemble</a></li>
+      <li><a href="#parser-class">class Parser</a></li>
+      <li><a href="#parse-method">parse()</a></li>
+      <li><a href="#parseinto">parseInto()</a></li>
+      <li><a href="#tododuble">toDouble()</a></li>
+    </ul>
+    <br/>
+    <h3>Global</h3>
+    <ul>
+      <li><a href="#interactions">Interactions</a></li>
+      <li><a href="#flux">Flux d'exécution</a></li>
+      <li><a href="#fichier-cfg">Fichier .cfg</a></li>
+    </ul>
+    <br/>
+    <h3>Lexique</h3>
+    <ul>
+      <li><a href="#lexique-projet">Termes du projet</a></li>
+      <li><a href="#lexique-generique">Termes génériques</a></li>
+      <li><a href="#lexique-externe">Bibliothèques</a></li>
+    </ul>
+  </aside>
+
+  <main>
+
+    <h1>Module <code style="color:var(--accent)">Scene/</code></h1>
+    <p class="subtitle">Documentation technique du module Scene &amp; Parser du raytracer — rôle de chaque fichier et interactions avec le programme.</p>
+
+    <!-- ═══════════════════════════════════════════ SCENE ══════════════════ -->
+    <h2 id="scene">Scene — La scène 3D</h2>
+
+    <p>
+      Le module <strong>Scene</strong> regroupe les deux fichiers <code>include/Scene/Scene.hpp</code> et <code>src/Scene/Scene.cpp</code>.
+      Il représente l'<em>état complet d'une scène 3D</em> : caméra, objets géométriques et sources de lumière.
+      C'est la structure de données centrale transmise entre le <strong>Parser</strong> (qui la remplit) et le <strong>Renderer</strong> (qui la lit pour produire l'image).
+    </p>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title" style="color:var(--accent)">Scene.hpp</div>
+        <p>Déclaration de la structure <code>Lumiere</code> et de la classe <code>Scene</code>.</p>
+      </div>
+      <div class="card">
+        <div class="card-title" style="color:#c084fc">Scene.cpp</div>
+        <p>Constructeur par défaut et méthodes <code>ajouterObjet</code> / <code>ajouterLumiere</code>.</p>
+      </div>
+    </div>
+
+    <!-- struct Lumiere -->
+    <h3 id="lumiere-struct">struct Lumiere</h3>
+
+    <p>
+      Une source lumineuse directionnelle est représentée par la structure <code>Lumiere</code>, définie dans <code>Scene.hpp</code>.
+      Elle contient trois champs :
+    </p>
+
+    <div class="file-header"><span class="badge badge-hpp">hpp</span><span>include/Scene/Scene.hpp — lignes 17-21</span></div>
+    <pre><span class="kw">struct</span> <span class="ty">Lumiere</span> {
+    <span class="ty">Vector3</span> direction;   <span class="cm">// direction normalisée du rayon lumineux</span>
+    <span class="kw">double</span>  intensite;   <span class="cm">// facteur de diffusion (ex : 0.8)</span>
+    <span class="ty">Color</span>   couleur;    <span class="cm">// couleur RGB de la lumière (souvent blanc)</span>
+};</pre>
+
+    <table>
+      <tr><th>Champ</th><th>Type</th><th>Rôle</th></tr>
+      <tr><td><code>direction</code></td><td><code>Vector3</code></td><td>Vecteur unitaire vers la source lumineuse. Normalisé lors de l'ajout via <code>ajouterLumiere()</code>.</td></tr>
+      <tr><td><code>intensite</code></td><td><code>double</code></td><td>Contrôle l'intensité diffuse. Lu depuis la clé <code>diffuse</code> du fichier <code>.cfg</code>.</td></tr>
+      <tr><td><code>couleur</code></td><td><code>Color</code></td><td>Toujours blanc <code>(1,1,1)</code> à ce stade (pas encore paramétrable en cfg).</td></tr>
+    </table>
+
+    <!-- class Scene -->
+    <h3 id="scene-class">class Scene</h3>
+
+    <div class="file-header"><span class="badge badge-hpp">hpp</span><span>include/Scene/Scene.hpp — lignes 23-34</span></div>
+    <pre><span class="kw">class</span> <span class="ty">Scene</span> {
+<span class="kw">public</span>:
+    <span class="ty">Camera</span>               camera;          <span class="cm">// position, résolution, FOV</span>
+    <span class="ty">Composite</span>            objets;          <span class="cm">// conteneur de tous les primitifs</span>
+    <span class="kw">double</span>               lumiereAmbiante; <span class="cm">// éclairage global (défaut 0.2)</span>
+    std::vector&lt;<span class="ty">Lumiere</span>&gt; lumieres;        <span class="cm">// liste des lumières directionnelles</span>
+
+    <span class="fn">Scene</span>();
+
+    <span class="kw">void</span> <span class="fn">ajouterObjet</span>(<span class="ty">IPrimitive</span>* obj);
+    <span class="kw">void</span> <span class="fn">ajouterLumiere</span>(<span class="kw">const</span> <span class="ty">Vector3</span>&amp; direction, <span class="kw">double</span> intensite);
+};</pre>
+
+    <table>
+      <tr><th>Membre</th><th>Type</th><th>Rôle</th></tr>
+      <tr><td><code>camera</code></td><td><code>Camera</code></td><td>Caméra unique de la scène. Le Renderer l'utilise pour générer les rayons primaires.</td></tr>
+      <tr><td><code>objets</code></td><td><code>Composite</code></td><td>Pattern Composite qui agrège tous les <code>IPrimitive*</code> (sphères, plans, cylindres, cônes).</td></tr>
+      <tr><td><code>lumiereAmbiante</code></td><td><code>double</code></td><td>Coefficient d'éclairage ambiant ajouté à la couleur finale de chaque pixel.</td></tr>
+      <tr><td><code>lumieres</code></td><td><code>vector&lt;Lumiere&gt;</code></td><td>Tableau de sources directionnelles. Le Renderer itère dessus pour calculer la diffusion.</td></tr>
+    </table>
+
+    <!-- Scene.cpp -->
+    <h3 id="scene-cpp">Implémentation — Scene.cpp</h3>
+
+    <div class="file-header"><span class="badge badge-cpp">cpp</span><span>src/Scene/Scene.cpp</span></div>
+    <pre><span class="ty">Scene</span>::<span class="fn">Scene</span>() : <span class="fn">lumiereAmbiante</span>(<span class="num">0.2</span>)
+{
+    <span class="cm">// Composite est construit vide par défaut</span>
+}
+
+<span class="kw">void</span> <span class="ty">Scene</span>::<span class="fn">ajouterObjet</span>(<span class="ty">IPrimitive</span>* obj)
+{
+    objets.<span class="fn">ajouter</span>(obj);           <span class="cm">// délègue au Composite</span>
+}
+
+<span class="kw">void</span> <span class="ty">Scene</span>::<span class="fn">ajouterLumiere</span>(<span class="kw">const</span> <span class="ty">Vector3</span>&amp; direction, <span class="kw">double</span> intensite)
+{
+    <span class="ty">Lumiere</span> l;
+    l.direction = direction.<span class="fn">normaliser</span>();  <span class="cm">// garantit un vecteur unitaire</span>
+    l.intensite = intensite;
+    l.couleur   = <span class="ty">Color</span>(<span class="num">1</span>, <span class="num">1</span>, <span class="num">1</span>);           <span class="cm">// blanc pur</span>
+    lumieres.<span class="fn">push_back</span>(l);
+}</pre>
+
+    <div class="callout">
+      <strong>Point clé :</strong> <code>ajouterLumiere</code> normalise automatiquement le vecteur direction grâce à <code>normaliser()</code>.
+      Cela garantit que les calculs d'éclairage diffus dans le Renderer produisent des résultats corrects, peu importe la magnitude du vecteur passé en paramètre.
+    </div>
+
+    <div class="callout ok">
+      <strong>Valeur par défaut :</strong> La lumière ambiante est initialisée à <code>0.2</code> dans le constructeur.
+      Si le fichier <code>.cfg</code> ne spécifie pas de valeur <code>ambient</code>, la scène reste exploitable avec cet éclairage minimal.
+    </div>
+
+    <!-- ═══════════════════════════════════════════ PARSER ══════════════════ -->
+    <h2 id="parser">Parser — Le lecteur de fichiers de scène</h2>
+
+    <p>
+      Le <strong>Parser</strong> est le pont entre les fichiers de configuration <code>.cfg</code> (format <em>libconfig</em>) et la structure <code>Scene</code>.
+      Il instancie les objets C++ correspondant à chaque primitif, lumière et paramètre de caméra décrits dans le fichier.
+    </p>
+
+    <div class="callout warn">
+      <strong>Dépendance externe :</strong> Le Parser utilise la bibliothèque <strong>libconfig++</strong> pour parser les fichiers <code>.cfg</code>.
+      Elle doit être installée sur le système (<code>-lconfig++</code> dans le Makefile).
+    </div>
+
+    <h3 id="parser-class">class Parser — L'interface publique</h3>
+
+    <div class="file-header"><span class="badge badge-hpp">hpp</span><span>include/Scene/Parser.hpp</span></div>
+    <pre><span class="kw">class</span> <span class="ty">Parser</span> {
+<span class="kw">public</span>:
+    <span class="fn">Parser</span>()  = <span class="kw">default</span>;
+    ~<span class="fn">Parser</span>() = <span class="kw">default</span>;
+
+    <span class="ty">Scene</span> <span class="fn">parse</span>(<span class="kw">const</span> std::string&amp; filename);  <span class="cm">// seule méthode publique</span>
+
+<span class="kw">private</span>:
+    <span class="kw">void</span> <span class="fn">parseInto</span>(<span class="kw">const</span> std::string&amp; filename, <span class="ty">Scene</span>&amp; scene);  <span class="cm">// récursif</span>
+};</pre>
+
+    <p>
+      L'interface est volontairement minimaliste : une seule méthode publique <code>parse()</code>.
+      L'implémentation récursive est entièrement cachée dans <code>parseInto()</code>, invisible depuis l'extérieur.
+    </p>
+
+    <h3 id="parse-method">parse() — Point d'entrée</h3>
+
+    <div class="file-header"><span class="badge badge-cpp">cpp</span><span>src/Scene/Parser.cpp — lignes 146-151</span></div>
+    <pre><span class="ty">Scene</span> <span class="ty">Parser</span>::<span class="fn">parse</span>(<span class="kw">const</span> std::string&amp; filename)
+{
+    <span class="ty">Scene</span> scene;
+    <span class="fn">parseInto</span>(filename, scene);   <span class="cm">// remplit la scène via la méthode privée</span>
+    <span class="kw">return</span> scene;
+}</pre>
+
+    <p>
+      <code>parse()</code> crée une <code>Scene</code> vide et la passe par référence à <code>parseInto()</code>.
+      Cette séparation permet à <code>parseInto()</code> d'être appelée <strong>récursivement</strong>
+      (via la clé <code>import</code> du fichier <code>.cfg</code>) en alimentant toujours la même scène.
+    </p>
+
+    <h3 id="parseinto">parseInto() — Le cœur du parsing</h3>
+
+    <p>La méthode privée <code>parseInto()</code> traite quatre sections principales du fichier de configuration :</p>
+
+    <div class="flow">
+      <div class="flow-row">
+        <span class="node hl-gold">camera</span><span class="arrow">→</span>
+        <span class="node">resolution (w, h)</span>
+        <span class="node">position (x, y, z)</span>
+        <span class="node">fieldOfView</span>
+      </div>
+      <div class="flow-row">
+        <span class="node hl-blue">primitives</span><span class="arrow">→</span>
+        <span class="node">spheres</span>
+        <span class="node">planes</span>
+        <span class="node">cylinders</span>
+        <span class="node">cones</span>
+      </div>
+      <div class="flow-row">
+        <span class="node hl-green">lights</span><span class="arrow">→</span>
+        <span class="node">ambient</span>
+        <span class="node">diffuse</span>
+        <span class="node">directional[]</span>
+      </div>
+      <div class="flow-row">
+        <span class="node hl-red">import</span><span class="arrow">→</span>
+        <span class="node">parseInto(fichier_importé)</span>
+        <span class="arrow">↺ récursif</span>
+      </div>
+    </div>
+
+    <h3>Section <code>camera</code></h3>
+    <div class="file-header"><span class="badge badge-cpp">cpp</span><span>src/Scene/Parser.cpp — lignes 37-52</span></div>
+    <pre><span class="kw">if</span> (cfg.<span class="fn">exists</span>(<span class="str">"camera"</span>)) {
+    <span class="kw">const</span> libconfig::Setting&amp; cam = cfg.<span class="fn">lookup</span>(<span class="str">"camera"</span>);
+    <span class="kw">if</span> (cam.<span class="fn">exists</span>(<span class="str">"resolution"</span>)) {
+        <span class="kw">int</span> w = cam[<span class="str">"resolution"</span>][<span class="str">"width"</span>];
+        <span class="kw">int</span> h = cam[<span class="str">"resolution"</span>][<span class="str">"height"</span>];
+        scene.camera.<span class="fn">setResolution</span>(w, h);
+    }
+    <span class="kw">if</span> (cam.<span class="fn">exists</span>(<span class="str">"position"</span>)) {
+        <span class="kw">double</span> x = <span class="fn">toDouble</span>(cam[<span class="str">"position"</span>][<span class="str">"x"</span>]);
+        <span class="kw">double</span> y = <span class="fn">toDouble</span>(cam[<span class="str">"position"</span>][<span class="str">"y"</span>]);
+        <span class="kw">double</span> z = <span class="fn">toDouble</span>(cam[<span class="str">"position"</span>][<span class="str">"z"</span>]);
+        scene.camera.<span class="fn">setPosition</span>(<span class="ty">Vector3</span>(x, y, z));
+    }
+    <span class="kw">if</span> (cam.<span class="fn">exists</span>(<span class="str">"fieldOfView"</span>))
+        scene.camera.<span class="fn">setAngleVue</span>(<span class="fn">toDouble</span>(cam[<span class="str">"fieldOfView"</span>]));
+}</pre>
+
+    <h3>Section <code>primitives</code> — Exemple avec les sphères</h3>
+    <div class="file-header"><span class="badge badge-cpp">cpp</span><span>src/Scene/Parser.cpp — lignes 57-69</span></div>
+    <pre><span class="kw">if</span> (prims.<span class="fn">exists</span>(<span class="str">"spheres"</span>)) {
+    <span class="kw">const</span> libconfig::Setting&amp; spheres = prims[<span class="str">"spheres"</span>];
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; spheres.<span class="fn">getLength</span>(); i++) {
+        <span class="kw">double</span> x  = <span class="fn">toDouble</span>(spheres[i][<span class="str">"x"</span>]);
+        <span class="kw">double</span> y  = <span class="fn">toDouble</span>(spheres[i][<span class="str">"y"</span>]);
+        <span class="kw">double</span> z  = <span class="fn">toDouble</span>(spheres[i][<span class="str">"z"</span>]);
+        <span class="kw">double</span> r  = <span class="fn">toDouble</span>(spheres[i][<span class="str">"r"</span>]);
+        <span class="kw">double</span> cr = (<span class="kw">int</span>)spheres[i][<span class="str">"color"</span>][<span class="str">"r"</span>] / <span class="num">255.0</span>;
+        <span class="kw">double</span> cg = (<span class="kw">int</span>)spheres[i][<span class="str">"color"</span>][<span class="str">"g"</span>] / <span class="num">255.0</span>;
+        <span class="kw">double</span> cb = (<span class="kw">int</span>)spheres[i][<span class="str">"color"</span>][<span class="str">"b"</span>] / <span class="num">255.0</span>;
+        scene.<span class="fn">ajouterObjet</span>(<span class="kw">new</span> <span class="ty">Sphere</span>(<span class="ty">Vector3</span>(x, y, z), r,
+                             <span class="kw">new</span> <span class="ty">FlatColor</span>(<span class="ty">Color</span>(cr, cg, cb))));
+    }
+}</pre>
+
+    <p>
+      Les couleurs sont lues en entiers RGB (0-255) et <strong>normalisées en flottants (0.0-1.0)</strong> par division par 255.
+      Chaque objet est alloué dynamiquement avec <code>new</code> et possédé par le <code>Composite</code>.
+    </p>
+
+    <h3>Section <code>import</code> — Fichiers imbriqués</h3>
+    <div class="file-header"><span class="badge badge-cpp">cpp</span><span>src/Scene/Parser.cpp — lignes 135-143</span></div>
+    <pre><span class="kw">if</span> (cfg.<span class="fn">exists</span>(<span class="str">"import"</span>)) {
+    <span class="kw">const</span> libconfig::Setting&amp; imports = cfg.<span class="fn">lookup</span>(<span class="str">"import"</span>);
+    <span class="kw">if</span> (imports.<span class="fn">isArray</span>() || imports.<span class="fn">isList</span>()) {
+        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; imports.<span class="fn">getLength</span>(); i++)
+            <span class="fn">parseInto</span>((<span class="kw">const char</span>*)imports[i], scene);  <span class="cm">// récursion</span>
+    } <span class="kw">else</span> {
+        <span class="fn">parseInto</span>((<span class="kw">const char</span>*)imports, scene);         <span class="cm">// import simple</span>
+    }
+}</pre>
+
+    <div class="callout">
+      <strong>Récursivité :</strong> La clé <code>import</code> permet de composer des scènes à partir de plusieurs fichiers <code>.cfg</code>.
+      Dans <code>demo.cfg</code>, la ligne <code>import = "scenes/subscene.cfg"</code> déclenche un second appel à <code>parseInto()</code> qui alimente la <strong>même</strong> instance de <code>Scene</code>.
+    </div>
+
+    <h3 id="tododuble">toDouble() — Aide interne</h3>
+    <div class="file-header"><span class="badge badge-cpp">cpp</span><span>src/Scene/Parser.cpp — lignes 18-23</span></div>
+    <pre><span class="kw">static double</span> <span class="fn">toDouble</span>(<span class="kw">const</span> libconfig::Setting&amp; s)
+{
+    <span class="kw">if</span> (s.<span class="fn">getType</span>() == libconfig::Setting::TypeInt)
+        <span class="kw">return</span> (<span class="kw">double</span>)(<span class="kw">int</span>)s;
+    <span class="kw">return</span> (<span class="kw">double</span>)s;
+}</pre>
+    <p>
+      libconfig est strict sur le typage : un entier <code>42</code> et un flottant <code>42.0</code> ne se cast pas de la même façon.
+      <code>toDouble()</code> normalise ce comportement pour accepter les deux formats dans les fichiers <code>.cfg</code>.
+    </p>
+
+    <!-- ═══════════════════════════════════════════ INTERACTIONS ══════════════════ -->
+    <h2 id="interactions">Interactions avec le reste du programme</h2>
+
+    <p>
+      Le module Scene est la <strong>colonne vertébrale</strong> du raytracer.
+      Voici comment chaque composant du programme s'articule autour de lui :
+    </p>
+
+    <div class="flow" style="margin-top:1.5rem;">
+      <div class="flow-row">
+        <span class="node hl-gold">main.cpp</span>
+        <span class="arrow">→ crée →</span>
+        <span class="node hl-blue">Parser</span>
+        <span class="arrow">→ retourne →</span>
+        <span class="node hl-green">Scene</span>
+        <span class="arrow">→ passée à →</span>
+        <span class="node hl-red">Renderer</span>
+      </div>
+      <br/>
+      <div class="flow-row">
+        <span class="node hl-blue">Parser</span>
+        <span class="arrow">crée des</span>
+        <span class="node">Sphere / Plane / Cylinder / Cone</span>
+        <span class="arrow">→ dans →</span>
+        <span class="node hl-green">Scene.objets</span>
+      </div>
+      <div class="flow-row">
+        <span class="node hl-blue">Parser</span>
+        <span class="arrow">configure</span>
+        <span class="node hl-green">Scene.camera</span>
+        <span class="node hl-green">Scene.lumieres</span>
+        <span class="node hl-green">Scene.lumiereAmbiante</span>
+      </div>
+      <div class="flow-row">
+        <span class="node hl-red">Renderer</span>
+        <span class="arrow">lit →</span>
+        <span class="node hl-green">Scene.camera</span>
+        <span class="arrow">pour générer les rayons</span>
+      </div>
+      <div class="flow-row">
+        <span class="node hl-red">Renderer</span>
+        <span class="arrow">teste →</span>
+        <span class="node hl-green">Scene.objets</span>
+        <span class="arrow">intersections rayon/géométrie</span>
+      </div>
+      <div class="flow-row">
+        <span class="node hl-red">Renderer</span>
+        <span class="arrow">calcule l'éclairage avec →</span>
+        <span class="node hl-green">Scene.lumieres</span>
+        <span class="node hl-green">Scene.lumiereAmbiante</span>
+      </div>
+    </div>
+
+    <h3>Dans main.cpp</h3>
+    <div class="file-header"><span class="badge badge-cpp">cpp</span><span>src/main.cpp — lignes 14-20</span></div>
+    <pre><span class="ty">Parser</span> parser;
+<span class="ty">Scene</span> scene = parser.<span class="fn">parse</span>(argv[<span class="num">1</span>]);  <span class="cm">// lit le fichier .cfg, construit la scène</span>
+
+<span class="ty">Renderer</span> renderer;
+renderer.<span class="fn">render</span>(scene, <span class="str">"output.ppm"</span>);   <span class="cm">// utilise la scène pour produire l'image</span></pre>
+
+    <h3>Dans Renderer</h3>
+    <p>
+      Le Renderer reçoit une référence <code>const Scene&amp;</code> pour la méthode <code>render()</code>
+      et <code>calculerCouleur()</code>. Il accède directement aux membres publics :
+    </p>
+    <pre class="standalone"><span class="cm">// Renderer accède à ces membres de Scene :</span>
+scene.camera         <span class="cm">// → génère les rayons primaires pixel par pixel</span>
+scene.objets         <span class="cm">// → IPrimitive::intersecter() pour trouver l'objet touché</span>
+scene.lumieres       <span class="cm">// → calcul de la diffusion pour chaque lumière</span>
+scene.lumiereAmbiante <span class="cm">// → coefficient minimal ajouté à chaque pixel</span></pre>
+
+    <h3>Dépendances du Parser</h3>
+    <p>Le Parser inclut directement les en-têtes des primitifs pour pouvoir les instancier :</p>
+    <div class="file-header"><span class="badge badge-cpp">cpp</span><span>src/Scene/Parser.cpp — lignes 8-15</span></div>
+    <pre><span class="pp">#include</span> <span class="str">"../../include/Scene/Parser.hpp"</span>
+<span class="pp">#include</span> <span class="str">"../../include/Primitives/Sphere.hpp"</span>
+<span class="pp">#include</span> <span class="str">"../../include/Primitives/Plane.hpp"</span>
+<span class="pp">#include</span> <span class="str">"../../include/Primitives/Cylinder.hpp"</span>
+<span class="pp">#include</span> <span class="str">"../../include/Primitives/Cone.hpp"</span>
+<span class="pp">#include</span> <span class="str">"../../include/Materials/FlatColor.hpp"</span>
+<span class="pp">#include</span> <span class="str">"../../include/RayException.hpp"</span>
+<span class="pp">#include</span> <span class="str">&lt;libconfig.h++&gt;</span></pre>
+
+    <div class="callout ok">
+      <strong>Séparation des responsabilités :</strong> Le Parser est le <em>seul</em> endroit du programme où les primitifs concrets
+      (<code>Sphere</code>, <code>Plane</code>, etc.) sont instanciés manuellement.
+      Le Renderer ne connaît que l'interface <code>IPrimitive</code> via le <code>Composite</code>.
+    </div>
+
+    <!-- ═══════════════════════════════════════════ FLUX ══════════════════ -->
+    <h2 id="flux">Flux d'exécution complet</h2>
+
+    <p>De l'appel en ligne de commande jusqu'au fichier <code>output.ppm</code> :</p>
+
+    <div class="flow">
+      <div class="flow-row">
+        <span class="node hl-gold" style="font-size:.8rem">$ ./raytracer scenes/demo.cfg</span>
+      </div>
+      <div class="flow-row">
+        <span class="arrow" style="margin-left:2rem">↓</span>
+      </div>
+      <div class="flow-row">
+        <span class="node">main() crée Parser et appelle <strong>parse("scenes/demo.cfg")</strong></span>
+      </div>
+      <div class="flow-row">
+        <span class="arrow" style="margin-left:2rem">↓</span>
+      </div>
+      <div class="flow-row">
+        <span class="node">parseInto() ouvre le fichier avec libconfig</span>
+      </div>
+      <div class="flow-row">
+        <span class="arrow" style="margin-left:2rem">↓</span>
+      </div>
+      <div class="flow-row">
+        <span class="node">Configure <code>scene.camera</code> (400×300, pos 0,0,-10, FOV 72°)</span>
+      </div>
+      <div class="flow-row">
+        <span class="arrow" style="margin-left:2rem">↓</span>
+      </div>
+      <div class="flow-row">
+        <span class="node">Crée 1 Sphere rouge + 1 Plane gris + 1 Cylinder vert + 1 Cone bleu → <code>scene.objets</code></span>
+      </div>
+      <div class="flow-row">
+        <span class="arrow" style="margin-left:2rem">↓</span>
+      </div>
+      <div class="flow-row">
+        <span class="node">Détecte <code>import = "scenes/subscene.cfg"</code> → appel récursif <strong>parseInto()</strong></span>
+      </div>
+      <div class="flow-row">
+        <span class="arrow" style="margin-left:2rem">↓</span>
+      </div>
+      <div class="flow-row">
+        <span class="node">Configure <code>lumiereAmbiante = 0.2</code>, ajoute 1 lumière directionnelle (1,1,1)</span>
+      </div>
+      <div class="flow-row">
+        <span class="arrow" style="margin-left:2rem">↓</span>
+      </div>
+      <div class="flow-row">
+        <span class="node">Retour de <code>Scene</code> à main()</span>
+      </div>
+      <div class="flow-row">
+        <span class="arrow" style="margin-left:2rem">↓</span>
+      </div>
+      <div class="flow-row">
+        <span class="node hl-red">Renderer::render(scene, "output.ppm") → image PPM générée</span>
+      </div>
+    </div>
+
+    <h2 id="fichier-cfg">Le fichier .cfg — Format de scène</h2>
+
+    <p>Exemple du fichier <code>scenes/demo.cfg</code> annoté :</p>
+
+    <div class="file-header"><span class="badge badge-cfg">cfg</span><span>scenes/demo.cfg</span></div>
+    <pre><span class="cm">// Paramètres de la caméra</span>
+camera: {
+    resolution = { width = <span class="num">400</span>; height = <span class="num">300</span>; };
+    position   = { x = <span class="num">0</span>; y = <span class="num">0</span>; z = <span class="num">-10</span>; };
+    fieldOfView = <span class="num">72.0</span>;
+};
+
+primitives: {
+    spheres = (
+        <span class="cm">// position + rayon + couleur RGB</span>
+        { x = <span class="num">0</span>; y = <span class="num">0</span>; z = <span class="num">0</span>; r = <span class="num">2</span>; color = { r = <span class="num">255</span>; g = <span class="num">0</span>; b = <span class="num">0</span>; }; }
+    );
+    planes = (
+        <span class="cm">// axe de la normale + position sur cet axe</span>
+        { axis = <span class="str">"Y"</span>; position = <span class="num">-3</span>; color = { r = <span class="num">128</span>; g = <span class="num">128</span>; b = <span class="num">128</span>; }; }
+    );
+    cylinders = (
+        { x = <span class="num">-3</span>; y = <span class="num">-3</span>; z = <span class="num">2</span>; r = <span class="num">1</span>; height = <span class="num">4</span>; color = { r = <span class="num">0</span>; g = <span class="num">255</span>; b = <span class="num">0</span>; }; }
+    );
+    cones = (
+        { x = <span class="num">3</span>; y = <span class="num">-3</span>; z = <span class="num">2</span>; r = <span class="num">1.5</span>; height = <span class="num">4</span>; color = { r = <span class="num">0</span>; g = <span class="num">0</span>; b = <span class="num">255</span>; }; }
+    );
+};
+
+<span class="cm">// Importer un autre fichier de scène (récursif)</span>
+import = <span class="str">"scenes/subscene.cfg"</span>;
+
+lights: {
+    ambient    = <span class="num">0.2</span>;   <span class="cm">// → scene.lumiereAmbiante</span>
+    diffuse    = <span class="num">0.8</span>;   <span class="cm">// → Lumiere.intensite</span>
+    directional = (
+        { x = <span class="num">1</span>; y = <span class="num">1</span>; z = <span class="num">1</span>; }  <span class="cm">// normalisé automatiquement</span>
+    );
+};</pre>
+
+    <!-- ═══════════════════════════════════════════ LEXIQUE ══════════════════ -->
+    <h2 id="lexique">Lexique — Termes du projet</h2>
+
+    <p>
+      Ce lexique distingue les termes <strong>inventés ou nommés par l'équipe</strong> pour ce projet
+      des concepts génériques du raytracing et des éléments fournis par des bibliothèques externes.
+    </p>
+
+    <h3 id="lexique-projet">Termes propres au projet</h3>
+    <p>Ces noms ont été choisis par l'équipe — ils n'existent pas dans les bibliothèques standard ni dans la terminologie classique du raytracing.</p>
+
+    <table>
+      <tr><th>Terme</th><th>Type</th><th>Explication</th></tr>
+      <tr>
+        <td><code>Lumiere</code></td>
+        <td>struct</td>
+        <td>Structure maison regroupant direction, intensité et couleur d'une source lumineuse directionnelle. Nommée en français.</td>
+      </tr>
+      <tr>
+        <td><code>lumiereAmbiante</code></td>
+        <td>double (membre)</td>
+        <td>Coefficient d'éclairage global de la scène. Nom en français choisi par l'équipe (équivalent de <em>ambientLight</em> en anglais).</td>
+      </tr>
+      <tr>
+        <td><code>ajouterObjet()</code></td>
+        <td>méthode</td>
+        <td>Ajoute un <code>IPrimitive*</code> au <code>Composite</code>. Nommé en français au lieu du classique <code>addObject()</code>.</td>
+      </tr>
+      <tr>
+        <td><code>ajouterLumiere()</code></td>
+        <td>méthode</td>
+        <td>Crée et stocke une <code>Lumiere</code> dans le vecteur. Normalise automatiquement la direction. Nom en français.</td>
+      </tr>
+      <tr>
+        <td><code>normaliser()</code></td>
+        <td>méthode de Vector3</td>
+        <td>Retourne le vecteur normalisé (longueur = 1). Équivalent de <code>normalize()</code> dans d'autres moteurs.</td>
+      </tr>
+      <tr>
+        <td><code>intersecter()</code></td>
+        <td>méthode de IPrimitive</td>
+        <td>Calcule l'intersection entre un rayon et un primitif. Équivalent de <code>intersect()</code>. Nom en français.</td>
+      </tr>
+      <tr>
+        <td><code>ajouter()</code></td>
+        <td>méthode de Composite</td>
+        <td>Ajoute un <code>IPrimitive*</code> à la collection interne du Composite. Nom en français.</td>
+      </tr>
+      <tr>
+        <td><code>setAngleVue()</code></td>
+        <td>méthode de Camera</td>
+        <td>Définit le champ de vision de la caméra (Field of View). Nommée en français au lieu de <code>setFOV()</code>.</td>
+      </tr>
+      <tr>
+        <td><code>FlatColor</code></td>
+        <td>classe (matériau)</td>
+        <td>Matériau de couleur unie sans texture ni reflet. Nom inventé pour ce projet — implémente l'interface <code>IMaterial</code>.</td>
+      </tr>
+      <tr>
+        <td><code>RayException</code></td>
+        <td>classe</td>
+        <td>Exception personnalisée pour toutes les erreurs du raytracer (fichier introuvable, erreur de parsing, etc.).</td>
+      </tr>
+      <tr>
+        <td><code>toDouble()</code></td>
+        <td>fonction statique</td>
+        <td>Fonction utilitaire interne au Parser qui contourne le typage strict de libconfig. Nom choisi par l'équipe.</td>
+      </tr>
+      <tr>
+        <td><code>parseInto()</code></td>
+        <td>méthode privée</td>
+        <td>Coeur récursif du Parser. Le suffixe <em>Into</em> indique qu'elle remplit une scène existante plutôt que d'en créer une.</td>
+      </tr>
+    </table>
+
+    <h3 id="lexique-generique">Termes génériques du raytracing</h3>
+    <p>Ces concepts sont universels dans les moteurs de rendu 3D — leur nom est standardisé dans l'industrie.</p>
+
+    <table>
+      <tr><th>Terme</th><th>Définition générale</th><th>Dans ce projet</th></tr>
+      <tr>
+        <td><code>Ray</code></td>
+        <td>Rayon (origine + direction) envoyé depuis la caméra vers la scène.</td>
+        <td>Classe <code>Math/Ray</code> avec origine (<code>Vector3</code>) et direction (<code>Vector3</code>).</td>
+      </tr>
+      <tr>
+        <td><code>Vector3</code></td>
+        <td>Vecteur 3D (x, y, z) utilisé pour positions, directions et normales.</td>
+        <td>Classe <code>Math/Vector3</code> avec opérateurs arithmétiques et <code>normaliser()</code>.</td>
+      </tr>
+      <tr>
+        <td><code>Camera</code></td>
+        <td>Point de vue dans la scène : position, orientation, champ de vision.</td>
+        <td>Classe <code>Rendering/Camera</code> — génère les rayons primaires pixel par pixel.</td>
+      </tr>
+      <tr>
+        <td><code>Renderer</code></td>
+        <td>Composant qui parcourt les pixels et calcule la couleur de chacun via lancer de rayons.</td>
+        <td>Classe <code>Rendering/Renderer</code> — produit le fichier <code>output.ppm</code>.</td>
+      </tr>
+      <tr>
+        <td><code>IPrimitive</code></td>
+        <td>Interface abstraite pour tout objet géométrique intersectable par un rayon.</td>
+        <td>Classe abstraite <code>Primitives/IPrimitive</code> — implémentée par Sphere, Plane, Cylinder, Cone.</td>
+      </tr>
+      <tr>
+        <td><code>Composite</code></td>
+        <td>Pattern de conception qui groupe plusieurs objets derrière une interface commune.</td>
+        <td><code>Primitives/Composite</code> — stocke tous les <code>IPrimitive*</code> de la scène.</td>
+      </tr>
+      <tr>
+        <td><code>IMaterial</code></td>
+        <td>Interface abstraite définissant comment une surface réagit à la lumière.</td>
+        <td><code>Materials/IMaterial</code> — implémentée par <code>FlatColor</code>.</td>
+      </tr>
+      <tr>
+        <td><code>Color</code></td>
+        <td>Triplet RGB normalisé (0.0 – 1.0) représentant une couleur.</td>
+        <td>Classe <code>Rendering/Color</code> — utilisée par <code>Lumiere</code>, <code>FlatColor</code> et le Renderer.</td>
+      </tr>
+      <tr>
+        <td>Primitive</td>
+        <td>Forme géométrique de base (sphère, plan, cylindre, cône) intersectable analytiquement.</td>
+        <td>Sphere, Plane, Cylinder, Cone dans <code>src/Primitives/</code>.</td>
+      </tr>
+      <tr>
+        <td>PPM</td>
+        <td>Format d'image non compressé (Portable Pixmap). Très simple à écrire en C++.</td>
+        <td><code>output.ppm</code> — fichier de sortie du raytracer.</td>
+      </tr>
+    </table>
+
+    <h3 id="lexique-externe">Bibliothèques et outils externes</h3>
+    <table>
+      <tr><th>Nom</th><th>Rôle dans le projet</th></tr>
+      <tr>
+        <td><code>libconfig++</code></td>
+        <td>Bibliothèque C++ pour lire des fichiers de configuration structurés (<code>.cfg</code>). Utilisée exclusivement dans <code>Parser.cpp</code> via <code>#include &lt;libconfig.h++&gt;</code>.</td>
+      </tr>
+      <tr>
+        <td><code>libconfig::Config</code></td>
+        <td>Objet principal de libconfig qui charge et parse un fichier <code>.cfg</code>.</td>
+      </tr>
+      <tr>
+        <td><code>libconfig::Setting</code></td>
+        <td>Noeud de l'arbre de configuration — peut être un scalaire, un groupe, un tableau ou une liste.</td>
+      </tr>
+      <tr>
+        <td><code>libconfig::FileIOException</code></td>
+        <td>Exception levée si le fichier <code>.cfg</code> est introuvable ou illisible.</td>
+      </tr>
+      <tr>
+        <td><code>libconfig::ParseException</code></td>
+        <td>Exception levée si la syntaxe du fichier <code>.cfg</code> est invalide (indique le numéro de ligne).</td>
+      </tr>
+    </table>
+
+    <br/><br/>
+
+  </main>
+</div>
+
+</body>
+</html>
